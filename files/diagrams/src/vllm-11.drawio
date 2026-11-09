@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="340" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="草稿 prefill 归类差一位：K+2 的批被判成 prefill · #65804" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="独立草稿模型（method: draft_model）的草稿 prefill ＝ 每请求 K＋1 草稿 ＋ 1 校正 token ＝ K＋2 token，批形状均匀" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="prob" value="问题链&lt;br&gt;max_decode_query_len() 旧值 ＝ 1＋K&lt;br&gt;→ K＋2 比它多 1 → 批被判成 prefill&lt;br&gt;→ FULL graph 捕获的是 prefill 注意力路径&lt;br&gt;UNIFORM_BATCH 后端只保证 decode 批的图安全（FlashInfer TRTLLM prefill 路径不图安全 → GB200 崩溃）；decode 形状的批跑 prefill kernel 也浪费" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdeaea;strokeColor=#d98a8a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="118" as="geometry"/>
+        </mxCell>
+        <mxCell id="fix" value="修复（MRv2）&lt;br&gt;max_decode_query_len() 加上 max_num_new_slots_for_drafting&lt;br&gt;（独立草稿模型 ＝ 1，其余 V2 方法 ＝ 0）&lt;br&gt;→ K＋2 草稿 prefill 正确归类为 decode&lt;br&gt;阈值 / varlen 图边界都读同一函数，保持一致；V1 parallel-drafting 分支改 elif，两处修正不会叠加" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="118" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="115" as="sourcePoint"/><mxPoint x="460" y="115" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="实测（GB200 · Qwen3-8B ＋ Qwen3-0.6B 草稿 · k=3 · MRv2，nsys，PR 自测未复现）：TRTLLM prefill 内核 4,172 次 / 754.9ms → 448 次 / 133.7ms；attention GPU 总时长 1,527.7 → 1,142.7ms（−25%）；builder 阈值 4 → 5；目标侧 K＋2 尾巴的 prompt 也改走 decode kernel；GSM8K 不变" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="186" width="820" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：红框＝修复前问题链 · 绿框＝修复 · 灰框＝PR 自测数据 · UNIFORM_BATCH ＝ 声明「批内每请求 token 数相同」的 CUDA graph 安全等级" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="260" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

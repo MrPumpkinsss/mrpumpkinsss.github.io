@@ -46,7 +46,7 @@ html[data-theme="dark"] .wk-why { color:#aaa; border-left-color:#6f8cc9; }
 </p>
 
 <div class="i18n-en">
-  <p><em>English quick summary: this page is a <strong>weekly tracker of upstream vLLM mechanisms</strong> — each week I read the newly merged PRs, pick the interesting mechanisms, and explain them in Chinese with a structure diagram and PR links. This week (2026-10-27 → 11-03): PP speculative-decode broadcast fixes in MRv2, the batch-position ownership refactor for sharded draft logits plus DSpark sequential-block sharding, a quantized draft lm_head for DSpark, and NIXL KV-head re-sharding for heterogeneous-TP P/D transfers. (Diagrams are labeled in Chinese.)</em></p>
+  <p><em>English quick summary: this page is a <strong>weekly tracker of upstream vLLM mechanisms</strong> — each week I read the newly merged PRs, pick the interesting mechanisms, and explain them in Chinese with a structure diagram and PR links. This week (2026-11-02 → 11-09): a fused GDN MTP kernel for DSpark K=8 with idle-SM split-V, standalone-draft prefill reclassified as decode in MRv2, a fix restoring DeepSeek-V4 MTP acceptance under PP2 by sharing the target embedding, and halved per-block CPU cost of async KV loads. (Diagrams are labeled in Chinese.)</em></p>
 </div>
 
 <h2 id="追踪说明">
@@ -60,6 +60,92 @@ html[data-theme="dark"] .wk-why { color:#aaa; border-left-color:#6f8cc9; }
   <li><span class="i18n-zh"><strong>筛选标准</strong>：新机制 / 性能机制优先；bugfix 只挑影响面大的；CI / 文档类只在快讯里带一句。</span></li>
   <li><span class="i18n-zh"><strong>图</strong>：每个机制配一张结构图（SVG，适配深色模式）；图与文中的数字均来自 PR 正文的自测数据，我未亲自复现。</span></li>
 </ul>
+
+<h2 id="week-2026-11-09">
+  <span class="i18n-zh">本周：2026-11-02 → 11-09</span>
+  <span class="i18n-en">This week: 2026-11-02 → 11-09</span>
+</h2>
+
+<p>
+  <span class="i18n-zh">窗口内合入 604 个 PR。本周<strong>投机解码</strong>照旧是主线：DSpark 的融合内核补到 K=8、独立草稿模型的 prefill 归类修正、以及一条很值得看的 bugfix——<strong>DeepSeek-V4 的 MTP 在 PP2 下接受率从 0.820 崩到 0.030</strong>，原因是草稿没共享目标的输入 embedding。另有一条 KV 块分配的 CPU 成本优化。</span>
+</p>
+
+<h3 id="gdn-mtp-k8">1 · Fused GDN MTP 内核：DSpark K=8 ＋ 小 batch 的 split-V · <a href="https://github.com/vllm-project/vllm/pull/65874">#65874</a></h3>
+
+<p class="wk-why">
+  <span class="i18n-zh"><strong>解决什么问题：</strong>DSpark K=8 意味着每请求 9 个 token，超出融合内核「最多 8 token」的上限，每层都静默回退到 Triton delta-rule ＋ gated RMSNorm 的慢路径；小 batch 时 GPU 大量 SM 在旁观。<strong>目的是什么：</strong>内核支持 9 token；小 batch 把每个 value head 拆到多个线程块簇，用空闲 SM 把时延压下来。</span>
+</p>
+
+<p>
+  <span class="i18n-zh">两处改动：① 内核支持 9 token，K=8 不再回退；② <strong>split-V</strong>——batch 小的时候把每个 value head 拆到 2 或 4 个线程块簇并行算（SM90+）。实测（Qwen3.6-35B-A3B ＋ DSpark K=8，PR 自测未复现）：单请求吞吐 <strong>＋18%</strong>（B300）/ ＋13%（H100）；融合内核 c1 22.3 → 10.2µs（B300）；≥8 并发时改用不拆簇路径，仍有 6~9%（B300）；K=7 顺带提速 8%；MTP3 不回退；GSM8K 与接受长度不变。</span>
+</p>
+
+<div class="diagram-fig">
+  <img src="/files/diagrams/export/vllm-10-d.svg" alt="Fused GDN MTP 内核：K=8 支持与 split-V 小 batch 优化">
+</div>
+
+<h3 id="draft-prefill-as-decode">2 · 草稿 prefill 归类差一位：K＋2 的批被判成 prefill · <a href="https://github.com/vllm-project/vllm/pull/65804">#65804</a></h3>
+
+<p class="wk-why">
+  <span class="i18n-zh"><strong>解决什么问题：</strong>独立草稿模型（<code>method: "draft_model"</code>）的草稿 prefill 每请求 K＋2 个 token、批形状均匀，但 <code>max_decode_query_len()</code> 旧值是 1＋K——差一位，这个批被判成 prefill，FULL graph 捕的是 prefill 注意力路径：UNIFORM_BATCH 后端只保证 decode 批的图安全（GB200 上 FlashInfer TRTLLM 直接崩），decode 形状的批跑 prefill kernel 也浪费。<strong>目的是什么：</strong>把「多出来的槽位」计入 decode 阈值，让草稿批按 decode 走。</span>
+</p>
+
+<p>
+  <span class="i18n-zh">修法很克制：MRv2 上 <code>max_decode_query_len()</code> 加上 <code>max_num_new_slots_for_drafting</code>——这个量调度器本来就在输入预算里预留过，独立草稿模型为 1、其余 V2 方法为 0；阈值、varlen 图边界等所有读者读同一函数，自然保持一致；V1 的 parallel-drafting 分支改成 <code>elif</code>，两处修正不会叠加。实测（GB200 · Qwen3-8B ＋ 0.6B 草稿 · k=3，nsys，PR 自测未复现）：TRTLLM prefill 内核 4,172 次 / 754.9ms → <strong>448 次 / 133.7ms</strong>；attention GPU 总时长 <strong>−25%</strong>；GSM8K 不变。副作用是良性的：目标模型的 K＋2 token 尾巴 prompt 也改走 decode kernel。</span>
+</p>
+
+<div class="diagram-fig">
+  <img src="/files/diagrams/export/vllm-11-d.svg" alt="草稿 prefill 归类修复：max_decode_query_len 补上 drafting 槽位后 K+2 批按 decode 走">
+</div>
+
+<h3 id="dsv4-mtp-pp-embedding">3 · PP2 下 DeepSeek-V4 MTP 接受率 0.820 → 0.030 的修复 · <a href="https://github.com/vllm-project/vllm/pull/65816">#65816</a></h3>
+
+<p class="wk-why">
+  <span class="i18n-zh"><strong>解决什么问题：</strong>DeepSeek-V4 的 MTP 在 PP2 下草稿接受率从 0.820 崩到 <strong>0.030</strong>（草稿几乎全被拒）——draft 带的是自己的输入 embedding，与目标不同源。<strong>目的是什么：</strong>复用既有的 embedding 共享机制（#58648），让 drafter 共享目标的输入 embedding。</span>
+</p>
+
+<p>
+  <span class="i18n-zh">修复后 PP2 接受率回到 <strong>0.820</strong>，追平 PP1 基线；GSM8K 0.949 vs main 的 0.948（不变）。配置：DeepSeek-V4-Flash，B300，TP2＋EP＋MegaMoE，MRv2，MTP k=2。<strong>一句话：PP ＋ 投机解码的组合里，草稿器输入的一致性是接受率的生命线——embedding 不同源，草稿分布就整体漂移。</strong>这与本站「PP 流水线交错执行」页讨论的 PP ＋ 投机解码机制（decode_stagger、采样 token 回传）是同一主题的两面。</span>
+</p>
+
+<div class="diagram-fig">
+  <img src="/files/diagrams/export/vllm-12-d.svg" alt="PP2 下 MTP 接受率修复：草稿共享目标 embedding，0.030 恢复到 0.820">
+</div>
+
+<h3 id="kv-alloc-cpu">4 · KV 块分配的每块 CPU 成本砍半 · <a href="https://github.com/vllm-project/vllm/pull/65831">#65831</a></h3>
+
+<p class="wk-why">
+  <span class="i18n-zh"><strong>解决什么问题：</strong>async KV load 从开始、转入 running 到完成，每块的 Python 工作随 prompt 长度线性上涨；DP decode 实例上一个 rank 的慢 <code>schedule()</code> 会拖住每步 all-reduce。<strong>目的是什么：</strong>把这三个阶段的每块成本砍半，让调度器主线程轻下来。</span>
+</p>
+
+<p>
+  <span class="i18n-zh">实测（GB200 主机 · 140K token 请求 · NIXL connector，PR 自测未复现）：Start ＋ Promote ＋ Finish 合计 <strong>2.66 → 1.34ms（−50%）</strong>（DSv4.1 布局）；block size 16 单组布局 10.55 → 5.79ms（−45%）；驱逐缓存块的 Start 也降 17–27%。实现只有 ＋51/−49 行、删两个属性、行为不变；这些路径所有请求共享，非 P/D 流量同样受益。作者自己标注了边界：<strong>尚未证明端到端收益</strong>（只有调度器侧数字，没有真实 P/D serving 实测）。</span>
+</p>
+
+<div class="diagram-fig">
+  <img src="/files/diagrams/export/vllm-13-d.svg" alt="KV 块分配三阶段 CPU 成本：Start / Promote / Finish 合计减半">
+</div>
+
+<h3 id="quick-hits-w3">
+  <span class="i18n-zh">快讯</span>
+  <span class="i18n-en">Quick hits</span>
+</h3>
+
+<ul>
+  <li><strong>投机解码竞态</strong>：<a href="https://github.com/vllm-project/vllm/pull/66048">#66048</a> — 重采样 token 插入的竞态修复。</li>
+  <li><strong>MTP 配置</strong>：<a href="https://github.com/vllm-project/vllm/pull/66000">#66000</a> — MTP draft 配置跳过 VllmConfig 重校验；<a href="https://github.com/vllm-project/vllm/pull/66165">#66165</a> — level-2 sleep 丢弃草稿权重时告警。</li>
+  <li><strong>新模型</strong>：<a href="https://github.com/vllm-project/vllm/pull/66030">#66030</a> — Kimi K3.1 模型文件 ＋ NVIDIA 专用 decode（5 拆分第 1 个）。</li>
+  <li><strong>内核</strong>：<a href="https://github.com/vllm-project/vllm/pull/65746">#65746</a> — GLM5.3：fp8 MoE TMA 扩到 SM100，内核 1.03–1.60×；<a href="https://github.com/vllm-project/vllm/pull/65883">#65883</a> — MiniMax-M3 稀疏注意力 prefill 元数据构建去掉 device sync。</li>
+  <li><strong>依赖</strong>：<a href="https://github.com/vllm-project/vllm/pull/65930">#65930</a> — FlashInfer 升 0.7.3。</li>
+</ul>
+
+<h2 id="archive">
+  <span class="i18n-zh">往期周报</span>
+  <span class="i18n-en">Past weeks</span>
+</h2>
+
+<details class="prwiki" markdown="1">
+<summary><strong><span class="i18n-zh">第 2 期 · 2026-10-27 → 11-03</span><span class="i18n-en">Issue 2 · 2026-10-27 → 11-03</span></strong>（<span class="i18n-zh">PP 广播修复 · 批分片采样第二季 · DSpark 草头 lm_head 量化 · NIXL 异构 TP KV 重切 —— 点开展开</span><span class="i18n-en">PP broadcast fixes, batch-sharded sampling S2, DSpark lm_head quant, NIXL heterogeneous-TP KV re-shard</span>）</summary>
 
 <h2 id="week-2026-11-03">
   <span class="i18n-zh">本周：2026-10-27 → 11-03</span>
@@ -147,10 +233,7 @@ html[data-theme="dark"] .wk-why { color:#aaa; border-left-color:#6f8cc9; }
   <li><strong>TP ＋ MegaMoE</strong>：<a href="https://github.com/vllm-project/vllm/pull/64659">#64659</a> — MiniMax-M3：序列并行 ＋ GEMM-RS（reduce-scatter 融进 GEMM）；<a href="https://github.com/vllm-project/vllm/pull/64852">#64852</a> — fused norm+quant MXFP8（NVIDIA）。</li>
 </ul>
 
-<h2 id="archive">
-  <span class="i18n-zh">往期周报</span>
-  <span class="i18n-en">Past weeks</span>
-</h2>
+</details>
 
 <details class="prwiki" markdown="1">
 <summary><strong><span class="i18n-zh">第 1 期 · 2026-10-20 → 10-27</span><span class="i18n-en">Issue 1 · 2026-10-20 → 10-27</span></strong>（<span class="i18n-zh">AV 预算选择内核化 · 批分片 draft logits · Kimi-K3 KV 均衡 MLA · Fast Start 缓存 key —— 点开展开</span><span class="i18n-en">AV Triton-ization, batch-sharded draft logits, Kimi-K3 KV-balanced MLA, Fast Start cache key</span>）</summary>

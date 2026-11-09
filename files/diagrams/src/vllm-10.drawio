@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="300" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="Fused GDN MTP 内核：K=8 支持与小 batch 的 split-V · #65874" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="DSpark K=8（每请求 9 个 token）此前静默回退慢路径；小 batch 下 GPU 大量 SM 空闲" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="old" value="之前&lt;br&gt;内核最多吃 8 token，K=8（9 token/请求）超限&lt;br&gt;→ 每层静默回退 Triton delta-rule ＋ gated RMSNorm 慢路径" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="new" value="现在&lt;br&gt;内核支持 9 token（K=8 不再回退）；&lt;br&gt;小 batch 把每个 value head 拆到 2/4 个线程块簇（SM90+ split-V）填满空闲 SM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="86" as="sourcePoint"/><mxPoint x="460" y="86" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="实测（Qwen3.6-35B-A3B ＋ DSpark K=8，PR 自测未复现）：单请求吞吐 ＋18%（B300）/ ＋13%（H100）；融合内核 c1 22.3 → 10.2µs（B300）、26.2 → 14.3µs（H100）；≥8 并发 ＋6~9%（B300，测到 128）；K=7 也提速 8%；MTP3 不回退；GSM8K 与接受长度不变" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="128" width="820" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：琥珀＝修复前 · 绿＝修复后 · 灰＝PR 自测数据 · delta-rule ＝ 线性注意力状态更新规则" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="204" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

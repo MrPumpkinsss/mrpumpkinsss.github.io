@@ -1,0 +1,33 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="330" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="PP2 下 DeepSeek-V4 MTP 接受率崩塌修复：草稿共享目标 embedding · #65816" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="DeepSeek-V4-Flash · B300 · TP2＋EP＋MegaMoE · MRv2 · MTP k=2（PR 自测未复现）" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="bad" value="PP2 · 修复前&lt;br&gt;draft 带自己的输入 embedding&lt;br&gt;接受率 0.030（PP1 是 0.820）——草稿几乎全被拒" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdeaea;strokeColor=#d98a8a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="good" value="PP2 · 修复后&lt;br&gt;复用 #58648 的 embedding 共享机制&lt;br&gt;draft 共享目标的输入 embedding → 接受率 0.820，追平 PP1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="86" as="sourcePoint"/><mxPoint x="460" y="86" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="tb" value="&lt;table&gt;&lt;tr&gt;&lt;th&gt;配置&lt;/th&gt;&lt;th&gt;GSM8K&lt;/th&gt;&lt;th&gt;草稿接受率&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;PP1 · main&lt;/td&gt;&lt;td&gt;0.947&lt;/td&gt;&lt;td&gt;0.820&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;PP2 · main&lt;/td&gt;&lt;td&gt;0.948&lt;/td&gt;&lt;td&gt;0.030&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;PP2 · 本 PR&lt;/td&gt;&lt;td&gt;0.949&lt;/td&gt;&lt;td&gt;0.820&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="132" width="820" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="n1" value="一句话：PP ＋ 投机解码的组合里，草稿器输入的<strong>一致性</strong>是接受率的生命线——embedding 不同源，草稿分布就整体漂移。GSM8K 1,319 题 5-shot；接受率 ＝ 被接受草稿 token ÷ 全部草稿 token" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="236" width="820" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：红框＝修复前 · 绿框＝修复后 · 灰框＝PR 自测对照表" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="278" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
