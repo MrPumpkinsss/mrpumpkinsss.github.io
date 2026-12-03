@@ -1,0 +1,51 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="404" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="EAGLE / MTP 命中前缀缓存不再丢最后一块：前瞻哈希证明边界 · #66234" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="草稿器建某位置的 KV 要用「下一个 token」→ 尾块最后位置的草稿 KV 依赖块外 token；前瞻哈希把块后 L 个 token 也算进块哈希" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="b0" value="块 0" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="120" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="b1" value="块 1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="160" y="56" width="120" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="b2" value="块 2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="290" y="56" width="120" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="b3" value="块 3（尾块）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="420" y="56" width="120" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="la" value="块后 L 个 token" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="550" y="56" width="120" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="nx" value="后续块…" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="680" y="56" width="120" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="st" value="之前：命中 N 个 token 后丢掉块 3 · 现在：块 3 的哈希已含「块后 L 个 token」，命中即证明可复用 → 块 3 一起用（恰好多命中一块）" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="98" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="bad" value="之前：丢块 ＋ 处处补偿&lt;br&gt;命中 N 个 token → 丢掉最后一块，再到处补：&lt;br&gt;查找加 proof margin 与收敛守卫；&lt;br&gt;注册加额外 proof 块、更宽的 SWA 保留；&lt;br&gt;Mamba 检查点退一块；is_draft → is_eagle_group 标记链；&lt;br&gt;Offloading / Mooncake / UMBP / SimpleCPUOffload 各抄一份" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdeaea;strokeColor=#d98a8a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="122" width="390" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="good" value="现在：前瞻哈希 ＝ 唯一行为&lt;br&gt;块哈希额外包含块后 L 个 token：&lt;br&gt;EAGLE / EAGLE3 / 单模块 MTP ＝ 1，k 模块 MTP ＝ k，其余 0&lt;br&gt;→ 命中即证明边界可复用，尾块不再丢&lt;br&gt;边界收成一个函数：&lt;br&gt;get_reusable_prefix_length(N, a, L) ＝ floor((N − max(1, L)) / a) × a&lt;br&gt;7 个 commit 一模块一个；被删选项报配置校验错误" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="122" width="390" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="184" as="sourcePoint"/><mxPoint x="460" y="184" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="实测（GB300，最后一组 MI350X，PR 自测未复现）：每组恰好多命中一块&lt;br&gt;Qwen3.6-35B-A3B ＋1088 token · Qwen3.6-27B ＋832 · Llama/EAGLE3 与 Step-5 ＋64&lt;br&gt;5 次 Qwen3.6-35B-A3B 运行汇总（165 题）：LongBench-v2 0.6618 → 0.6630（配对符号检验 p ＝ 0.74）&lt;br&gt;短输出接受率（预热 prompt 重发，max_tokens ＝ 16）：0.7595 → 0.7602（＋0.08%，95% CI [−1.0%, ＋1.1%]）&lt;br&gt;正向对照：不带前瞻哈希直接复用尾块 → 在边界分叉处被抓到「多出一块」" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="258" width="820" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：蓝＝命中的块 · 琥珀＝前瞻 token · 红＝丢块旧路径 · 绿＝前瞻哈希 · 灰＝PR 自测数据 · L ＝ 块哈希额外包含的后续 token 数" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="378" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

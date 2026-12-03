@@ -1,0 +1,39 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="400" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="c1" value="PP 下两条调度修正：空步不再堵住新请求 ＋ prefill 积压按 pp_size 切微批 · #68614" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="MiniMax-M2.7（FP8）· PP4 × TP1 · 单节点 4×GB200 · 180k token 请求（161,984 命中前缀 ＋ 18,016 新 token）· PR 自测未复现" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="A · 准入问题（仅 PP ＞ 1 且 DP ＝ 1）&lt;br&gt;PP ＋ 异步调度下，引擎会一直排「空步」&lt;br&gt;（没有请求要算的步，用来推进 decode 节奏）&lt;br&gt;空步把批队列（max_concurrent_batches 个槽）填满&lt;br&gt;→ 引擎卡在最老的批上&lt;br&gt;→ 新到的请求要等一整趟 PP 才被调度" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdeaea;strokeColor=#d98a8a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="c4" value="A · 修法&lt;br&gt;最多只保留 1 个「没人需要」的空步在途&lt;br&gt;有空槽时经既有输入处理等最老的批，&lt;br&gt;一有新请求进来就返回、把它调度进空槽&lt;br&gt;1 秒自旋后改每 1 ms 睡眠轮询（释放 GIL）&lt;br&gt;一步要花几秒跨 stage 时尤其要紧" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="c5" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="106" as="sourcePoint"/><mxPoint x="460" y="106" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c6" value="B · 微批上限（仅 PP ＞ 1）&lt;br&gt;单独一条 18k token 的 prefill 原来一次吃满预算&lt;br&gt;→ 逐段跨过 4 个 stage，其它 stage 空等&lt;br&gt;新参数 --pp-microbatch-min-tokens&lt;br&gt;（默认 4096，0 关闭）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="170" width="390" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="c7" value="B · 每步 token 预算&lt;br&gt;min(max_num_batched_tokens,&lt;br&gt;max(4096, num_prefill_lookahead,&lt;br&gt;ceil(未命中缓存的 prefill 积压 ÷ pp_size))&lt;br&gt;＋ 运行中 decode 的 token)&lt;br&gt;积压 ≥ pp_size × 满预算时回到满预算 → 满载吞吐不变" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="170" width="390" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="c8" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="218" as="sourcePoint"/><mxPoint x="460" y="218" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c9" value="实测：31% 容量负载平均 TTFT 5.11 → 2.06 s（−60%）；51–66% 负载 −42~47%；82–99% 负载 −14~22%&lt;br&gt;闭环 c=1 TTFT 3.25 → 1.62 s；c=2 吞吐 0.31 → 0.97 req/s；饱和吞吐不变（约 0.98–1.0 req/s）&lt;br&gt;decode（2k 入 / 256 出）c=4 / c=16 吞吐高 13–18%；不开 PP 行为不变&lt;br&gt;CPU：纯 decode 步跳过积压扫描（1,024 个 decode 约 0.6 µs，全扫约 150 µs）&lt;br&gt;只查前 pp_size 个等待请求的前缀缓存（180k prompt 约 4 ms 一次，之后约 2 µs）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="278" width="820" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="c10" value="图例：红＝问题 · 绿＝修法 · 琥珀＝第二个问题的现状 · 蓝＝新预算公式 · 灰＝PR 自测数据 · PP ＝ 流水线并行 · TTFT ＝ 首 token 时延" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="370" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

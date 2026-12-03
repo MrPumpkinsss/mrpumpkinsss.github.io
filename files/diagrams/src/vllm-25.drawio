@@ -1,0 +1,33 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="360" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="c1" value="ReplaySSM：GDN 标准解码不每步写回状态，缓存输入 ＋ 每 L 步落盘 · #62004" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="--use-replayssm 开启（默认关）· --replayssm-buffer-len L 默认 16 · Dao AI Lab ＋ NVIDIA 合作 · 仅标准解码 · PR 自测未复现" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="之前（基线 fused_recurrent_gated_delta_rule_packed_decode）&lt;br&gt;每步：从 HBM 读递归状态&lt;br&gt;（每个 value head 一个 head_v × head_k 矩阵）&lt;br&gt;→ 算一步 → 整份状态写回 HBM&lt;br&gt;每步的状态写回主导 HBM 流量&lt;br&gt;大 batch 下内核打满显存带宽&lt;br&gt;（H100 fp32：bs=128 时达峰值 84.5%）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="112" as="geometry"/>
+        </mxCell>
+        <mxCell id="c4" value="现在（ReplaySSM）&lt;br&gt;每步只往环形缓冲追加本步输入：&lt;br&gt;key k、修正后的 value d、标量门 g&lt;br&gt;非落盘步：用「检查点状态 ＋ 缓冲」重建状态、读出输出&lt;br&gt;每 L 步（默认 16）落盘一次：整份状态写回 HBM&lt;br&gt;缓冲 ＋ 检查点挂在分页 KV 块里&lt;br&gt;（状态张量从 2 个变 5 个，复用块表索引）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="112" as="geometry"/>
+        </mxCell>
+        <mxCell id="c5" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="112" as="sourcePoint"/><mxPoint x="460" y="112" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c6" value="端到端每步加速：Qwen3.5-4B · H100 fp32 状态 bs 1 → 512：0.99× → 1.30×（bs 128 为 1.21×）&lt;br&gt;同模型 fp16 状态 0.99× → 1.08×（fp16 GDN 内核在 MLP 为主的每步里占比更小）&lt;br&gt;Qwen3.5-122B-A10B-NVFP4 · B300 fp32 bs 512：1.22×；内核级 H100 fp32 bs 512：1.67×（约 bs 128–256 饱和）&lt;br&gt;缓冲长度 L ＝ 8 / 16 / 32 中 16 每个用例都最好（钟形：落盘频率 vs 每步流量）&lt;br&gt;GSM8K（1319 题）0.917 ± 0.008 → 0.920 ± 0.008，一个标准误内" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="180" width="820" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="c7" value="边界：B300 上 fp16 状态未开放（本 PR 只有 Triton 内核，B300 上被限在 44% DRAM 利用率；Blackwell 的 CuTe-DSL 内核留待后续 PR）&lt;br&gt;bs 1–8 基本持平：小 batch 下内核是延迟受限、每步由 MLP 主导&lt;br&gt;需要 VLLM_USE_V2_MODEL_RUNNER=0（不走 MRv2）；GDN 的投机解码留给后续 PR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="272" width="820" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="c8" value="图例：琥珀＝基线写回路径 · 绿＝ReplaySSM 缓存路径 · 灰＝PR 自测数据 · 蓝＝边界 · HBM ＝ 显存 · GDN ＝ Gated DeltaNet 线性注意力" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="332" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

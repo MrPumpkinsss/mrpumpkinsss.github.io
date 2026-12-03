@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="300" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="c1" value="Fused GDN MTP 内核：验证窗口 9 → 16 token，块 16 草稿器不再回退 · #70253" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="第 3 期 #65874 的后续（那次 8 → 9，这次 9 → 16）· Qwen3.5-9B ＋ 块 16 DFlash 草稿器（15 草稿）· RTX A6000 · PR 自测未复现" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="之前&lt;br&gt;内核最多 9 token/请求&lt;br&gt;块 16 草稿 ＝ 15 草稿 ＋ 1 校正 ＝ 16 token，超限&lt;br&gt;→ 每层静默回退 Triton delta-rule ＋ gated RMSNorm&lt;br&gt;外加多次拷贝 / 拼接内核&lt;br&gt;（每层多出 8 次 GPU 内核启动）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="104" as="geometry"/>
+        </mxCell>
+        <mxCell id="c4" value="现在&lt;br&gt;验证窗口 16 token（FP32 / BF16 / FP16 状态）&lt;br&gt;FP32 状态约 56 KB/CTA 共享内存，超 48 KB 默认上限&lt;br&gt;→ cudaFuncSetAttribute 显式申请&lt;br&gt;共享内存按本次窗口动态分配，小窗口不预留&lt;br&gt;split-V 改按「每 SM 1 个 CTA」估算" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="104" as="geometry"/>
+        </mxCell>
+        <mxCell id="c5" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="108" as="sourcePoint"/><mxPoint x="460" y="108" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c6" value="实测（PR 自测未复现）：输出吞吐 ＋1.6% / ＋2.9% / ＋1.2%（并发 1 / 4 / 16）；TPOT 并发 1：9.06 → 8.91ms&lt;br&gt;16 token 时融合内核比两个回退内核快 8–9%（FP32 状态，1–4 请求），64 请求持平；BF16 单请求快 18.2%&lt;br&gt;每个 GDN 层每解码步少 8 次 GPU 内核启动（单请求 profiling 全模型 4,226 → 3,266 次）&lt;br&gt;4 / 9 token 输出与状态 bit 级一致（16 个用例），内核耗时相差 3% 以内；GSM8K 0.960 → 0.965&lt;br&gt;作者注明收益小的原因：大 batch 下两条路都卡在显存带宽（64 请求 FP32 约 0.65 / 0.77 TB/s）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="172" width="820" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="c7" value="图例：琥珀＝回退慢路径 · 绿＝融合内核 · 灰＝PR 自测数据 · GDN ＝ Gated DeltaNet 线性注意力 · CTA ＝ 线程块 · SM ＝ GPU 流式多处理器" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="260" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,78 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="434" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="异步调度深度：Model Runner V2 允许更多 step 同时在飞 · #64145" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="主机来回（输出处理 → 调度 → 广播给 worker → 输入准备）比 GPU 一步还长时，GPU 等 CPU；深度 N ＝ 调度器最多领先 GPU 上的那一步 N − 1 步" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="h" value="GPU 时间线示意（主机每步来回 ＞ GPU 一步时）" style="text;html=1;fontSize=12;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="820" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="l2" value="深度 2（默认）" style="text;html=1;fontSize=11;fontColor=#333333;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="84" width="110" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="c1" value="step i" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="150" y="78" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="w1" value="等 CPU" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="260" y="78" width="70" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="step i+1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="335" y="78" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="w2" value="等 CPU" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="445" y="78" width="70" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="step i+2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="520" y="78" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="w3" value="等 CPU" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="630" y="78" width="70" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c4" value="step i+3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="705" y="78" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="l6" value="深度 6" style="text;html=1;fontSize=11;fontColor=#333333;align=left;" vertex="1" parent="1">
+          <mxGeometry x="30" y="120" width="110" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="g1" value="step i" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="150" y="114" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="g2" value="step i+1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="260" y="114" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="g3" value="step i+2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="370" y="114" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="g4" value="step i+3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="480" y="114" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="g5" value="step i+4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="590" y="114" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="g6" value="step i+5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="700" y="114" width="105" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="st" value="更深的队列让主机工作躲进 GPU 计算里：每多一个 PP 级再加一（与之前相同）；代价 ＝ 多一点 pinned 主机内存（锁页、GPU 可直接 DMA 的内存）" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="150" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="opt" value="新选项&lt;br&gt;--async-scheduling-depth&lt;br&gt;（SchedulerConfig.async_scheduling_depth，默认 2）&lt;br&gt;默认值 ＝ 今天的「PP 级数 ＋ 1」，行为不变；深度 &lt; 2 被拒绝&lt;br&gt;只有 VllmConfig.max_concurrent_batches 读这个新字段&lt;br&gt;UVA 暂存池 / engine core 批队列 / aux-output 存储已按它定大小&lt;br&gt;Model Runner V1 忽略它（仍 2 个并发批）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="174" width="390" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="when" value="什么时候有用&lt;br&gt;主机每步来回（输出处理、调度、广播、输入准备）比 GPU 一步长：&lt;br&gt;低 batch 解码 ＋ 投机解码、跨节点&lt;br&gt;GPU 步更长时收益就小（main 上 DSpark 草稿走通用路径即如此）&lt;br&gt;作者部署：深度 6 ＋ DSpark，最多 8 个序列" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="174" width="390" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="n1" value="实测（DeepSeek-V4.1-Flash · TP8 跨两台 GB300 机箱 · DSpark 7 个草稿 token · 单请求，PR 自测未复现）&lt;br&gt;深度 2 → 885 · 3 → 1,212 · 4 → 1,263 · 6 → 1,359 tok/s（之后平台）；叠加 #61869 与 TP8 专用 decode（#64146）&lt;br&gt;vLLM main（nightly 5d35ce39，无 #61869）深度 2 → 6：899 → 942 tok/s（各 8 次）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="322" width="820" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：蓝＝默认深度下的 GPU 步 · 灰＝GPU 等 CPU / PR 自测数据 · 绿＝深度 6 连续执行 · 琥珀＝适用场景" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="412" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

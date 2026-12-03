@@ -1,0 +1,36 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="406" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="DFlash 草稿的两种查询布局：锚点优先（K 个查询）正式接入 · #68827" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="查询 ＝ 草稿模型一次前向的输入行数（每行一个位置）；布局由检查点的 sample_from_anchor 声明，不加 flag、不改内核" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="la" value="填充式（默认，1 ＋ K 行）&lt;br&gt;1 行锚点 ＋ K 行各带一个填入的草稿 token&lt;br&gt;z-lab/Qwen3.8-27B-DFlash2 用这种" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="lb" value="锚点优先（K 行）&lt;br&gt;K 个查询对应 K 个草稿 token&lt;br&gt;DaoCloud/Qwen3.8-27B-DFlash2-Exp 用这种；DSpark 本来就是" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="bad" value="之前（main）&lt;br&gt;配置 / 显存分配侧写死 1 ＋ K&lt;br&gt;→ 检查点带 sample_from_anchor: true&lt;br&gt;DFlashSpeculator.__init__ 直接 ValueError&lt;br&gt;→ DaoCloud…-Exp 无法启动&lt;br&gt;（底层输入准备内核其实早已支持两种布局）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdeaea;strokeColor=#d98a8a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="138" width="390" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="good" value="现在&lt;br&gt;DFlashSpeculatorConfig 读 dflash_config.sample_from_anchor&lt;br&gt;（顶层键兜底；两处不一致 → ValueError）&lt;br&gt;→ 暴露 num_query_tokens：锚点优先 ＝ K，填充式 ＝ 1 ＋ K&lt;br&gt;→ 草稿器 / KV 前瞻 / 预热 / DFlash2 卷积块大小只读这一个属性&lt;br&gt;→ DSpark 继承同一逻辑，默认值改为 True，行为不变" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="138" width="390" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="200" as="sourcePoint"/><mxPoint x="460" y="200" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="实测（B200，PR 自测未复现）：DaoCloud/Qwen3.8-27B-DFlash2-Exp：启动报错 → GSM8K 0.920 / 接受长度 6.03&lt;br&gt;z-lab/Qwen3.8-27B-DFlash2（填充式，128 条 prompt）：接受率 0.7376 / 长度 6.163 前后不变，128/128 输出逐字节相同&lt;br&gt;私有锚点优先 DFlash2（Qwen3-Omni ASR）vs 树外补丁：4,090 / 4,096 ＝ 99.85% 输出逐字节相同，接受率 0.5148 → 0.5139&lt;br&gt;95 RPS 压力下：77.55 / 319.9ms → 77.49 / 318.9ms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="274" width="820" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：蓝＝两种查询布局 · 红＝修复前 · 绿＝修复后 · 灰＝PR 自测数据 · 锚点 ＝ 草稿块依附的已校验位置（推断）" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="380" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,33 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="390" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="ShardQ：稀疏 MLA 的 prefill 从「按注意力头切」改成「按 token 行切」 · #69125 ＋ #66041" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="TP4 下每个 rank 原本处理全部 prefill 行 × 自己的 16 个头，索引器（为每个 query 选 top-k KV）也为全部行跑" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="old" value="常规 TP4（按注意力头切）&lt;br&gt;每个 rank：全部 token 行 × 16 个头&lt;br&gt;索引器在每个 rank 上都跑全部行&lt;br&gt;长 prompt 的首 token 时延（TTFT）被拖住" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="new" value="ShardQ（按 token 行切，#69125）&lt;br&gt;每个 rank：约 1/4 的行 × 全部 64 个头&lt;br&gt;复用既有 TP 交换：query → token 分片布局，输出 → 头分片&lt;br&gt;decode 行仍按头切；Hopper 原生 FA3 后端接入" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="104" as="sourcePoint"/><mxPoint x="460" y="104" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="sp" value="fuse_sp（#66041）：序列并行（SP）的 MoE 层后 token 本就按序列切开 → 保持序列分片走完 Q/KV 投影，把独立的 SP all-gather 换成只 all-gather 压缩 KV 与索引器缓存输入&lt;br&gt;Q 头复制、latent-query key 权重加载后 gather 一次 → 去掉 Q 的 all-to-all；代价：复制权重增加显存" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="168" width="820" height="72" as="geometry"/>
+        </mxCell>
+        <mxCell id="n1" value="#69125 实测（GLM-5.3 FP8 · 8×H200 · TP4×PP2 · PR 自测未复现）：单请求中位 TTFT 4K 373.6 → 339.6 ms（−9.1%）、16K 1,488.9 → 1,231.1 ms（−17.3%）、32K 2,360.9 → 1,865.1 ms（−21.0%）&lt;br&gt;并发 16 吞吐 ＋14.85%；FA3 累计 53.91 → 14.59 ms/GPU，交换 ＋14.54 ms；GSM8K 91.28% 不变&lt;br&gt;#66041 实测（GLM-5.3-Flash · 8×H20 · TP4×DP2＋EP · PR 自测未复现）：全模型 TTFT −3.77%~−4.06%（32K–128K）；40 层 dummy 权重 −8.20%~−10.64%；GSM8K 5-shot ＋0.076 pp / 20-shot −0.531 pp" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="256" width="820" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：琥珀＝之前（按头切）· 绿＝ShardQ 之后（按行切）· 蓝＝fuse_sp 融合序列并行 · 灰框＝PR 自测数据 · TP ＝ 张量并行 · SP ＝ 序列并行" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="358" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

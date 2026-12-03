@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="395" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="PP 下草稿模型作为单个流水级运行：single_pp_stage() · #66063" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="PP ＝ 流水线并行：目标模型的层切成多级、分到不同 GPU 接力；草稿模型是只在最后一级 GPU 上运行的完整小模型" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="prob" value="问题链（main）&lt;br&gt;草稿配置早已写 pipeline_parallel_size ＝ 1，&lt;br&gt;但模型代码从 get_pp_group() 读「目标」的级数：&lt;br&gt;· make_layers() 只建本级该有的层&lt;br&gt;· 输入 embedding 位置拿到 PPMissingLayer 占位符&lt;br&gt;· 期望上一级的中间张量 → 前向断掉&lt;br&gt;结果：Qwen3-Next / EXAONE 4.5 / K-EXAONE 的 MTP、&lt;br&gt;独立草稿模型、EAGLE-1 在 PP 下启动即失败&lt;br&gt;EAGLE-1 / Qwen3 XPress 还会与目标层撞名（Duplicate layer name）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdeaea;strokeColor=#d98a8a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="205" as="geometry"/>
+        </mxCell>
+        <mxCell id="fix" value="修复&lt;br&gt;PP ＞ 1 时 initialize_model_parallel() 为每个 rank&lt;br&gt;额外建一个「单 rank 的 PP 组」（首尾 rank 都是它自己）&lt;br&gt;single_pp_stage() 在草稿加载、propose、CUDA graph&lt;br&gt;捕获期间把它换进 get_pp_group()，退出时还原&lt;br&gt;（同 #5414 给小 TP 草稿换组的 patch_tensor_parallel_group）&lt;br&gt;→ 草稿看到「只有自己一级」：建全部层、不等中间张量&lt;br&gt;→ 草稿层号从目标总层数之后起编，不再撞名&lt;br&gt;→ 逐模型的级数分支删除；目标与 PP 通信不受影响&lt;br&gt;配套 #66465：级间只传真实 token 行，各级 padding 不再互相干扰" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="205" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="158" as="sourcePoint"/><mxPoint x="460" y="158" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="开销（B300 · Qwen3-8B ＋ EAGLE3，PR 自测未复现）：每 worker 可用 KV cache 204.87 GiB 不变 · get_pp_group() 每次调用 23.8 ns（main 23.7 ns）· 每草稿步进出 single_pp_stage() 0.6 µs&lt;br&gt;效果：Qwen3-Next-80B-A3B / EXAONE 4.5 / K-EXAONE MTP 启动失败 → 504 drafts · OPT-350m ＋ OPT-125m 独立草稿 启动失败 → 366 / 450 accepted（与 PP=1 相同）· Llama-3.1-70B ＋ EAGLE-1 撞名 → 164 / 1,041 accepted" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="273" width="820" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：红＝修复前问题链 · 绿＝修复 · 灰＝PR 自测数据 · MTP ＝ 多 token 预测草稿 · EAGLE ＝ 特征级草稿器 · drafts ＝ 提出的草稿 token 数" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="363" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,42 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="380" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="PP 级间激活改走 CUDA copy engine，替代 NCCL send/recv · #65896" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="copy engine ＝ GPU 上专做拷贝、不占 SM 的硬件单元 · SM ＝ 流式多处理器（跑 kernel 的核）· NCCL ＝ GPU 集合通信库" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="f1" value="① 发送级（主流）&lt;br&gt;打包本级的中间激活张量" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="250" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="f2" value="② 旁路 stream&lt;br&gt;cudaMemcpyAsync 经 CUDA IPC 写入对端接收缓冲，&lt;br&gt;cuStreamWriteValue64 置「full」标志" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="315" y="56" width="250" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="f3" value="③ 接收级&lt;br&gt;cuStreamWaitValue64 等「full」→ 拷出 → 置「empty」；&lt;br&gt;等待在 runner 首次读张量时才入队（延迟接收）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef3fd;strokeColor=#7a97d4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="600" y="56" width="250" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="280" y="94" as="sourcePoint"/><mxPoint x="315" y="94" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="e2" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="565" y="94" as="sourcePoint"/><mxPoint x="600" y="94" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="nccl" value="NCCL send/recv（之前 / 回退路径）&lt;br&gt;· 两侧都在 SM 上起通信 kernel；接收侧 kernel 可停留数毫秒&lt;br&gt;· 张量超过 eager 阈值（此处 64–96 MiB ≈ 5.5–8K token）&lt;br&gt;   发送方要等接收方就绪 → 近饱和时卡住发送级（作者的候选解释）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="146" width="390" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="ce" value="CUDA copy engine（auto 默认：条件齐备即启用）&lt;br&gt;· 拷贝不占 SM；GPU 侧直接等标志，不等 CPU&lt;br&gt;· 条件：CUDA · TP=1 · PCP=1 · 单机 · 64 位 stream 内存操作 · NVLink&lt;br&gt;· 任一不满足则所有 rank 一致回退 NCCL；AMD 对应 #65658（SDMA）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="146" width="390" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="n1" value="实测（MiniMax-M3.1-Flash · TP=1 · GB300 NVLink · PP=2 · 100K 缓存前缀，PR 自测未复现）&lt;br&gt;近饱和 TTFT 中位数：新增 1.5–10K token −13 ~ −20%；16–30K token −1 ~ −12%；p99 在最高负载 −16 ~ −19% / −3 ~ −6%&lt;br&gt;轻载不慢：各负载最低点配对中位数 −14 ~ ＋0.1 ms；temperature 0 下 token 与 logprob 和 NCCL 逐字相同&lt;br&gt;GSM8K（8×B300）：0.958 vs NCCL 0.955 / 0.958（McNemar p ＝ 0.74 / 1.0）&lt;br&gt;作者标注：只测了一个模型的 PP=2 / PP=4；「为何近饱和有益」尚未坐实" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="252" width="820" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：蓝＝copy engine 传输流程 · 琥珀＝NCCL 路径 · 绿＝copy engine 路径 · 灰＝PR 自测数据 · TTFT ＝ 首 token 时延" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="360" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

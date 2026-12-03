@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="290" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="批不变模式下的 WNA16 线性层：不再每次前向解包权重 · #69020" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="VLLM_BATCH_INVARIANT=1 时，compressed-tensors WNA16 此前每层、每次前向把 4-bit 权重整个解包成 16-bit 再做批不变矩阵乘" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="old" value="之前&lt;br&gt;WNA16 层走「解包 ＋ 批不变 matmul」路径&lt;br&gt;（日志：Using dequantize + batch-invariant matmul）&lt;br&gt;每次前向、每一层都解包完整权重&lt;br&gt;decode 单请求被这一步拖住" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="new" value="现在&lt;br&gt;choose_mp_linear_kernel 先试声明 supports_batch_invariance() 的内核&lt;br&gt;→ HummingLinearKernel 直接在打包权重上算、本身批不变&lt;br&gt;只在所选内核不批不变时才保留旧解包路径" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="106" as="sourcePoint"/><mxPoint x="460" y="106" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="实测（H100 · Qwen3-8B W4A16 · 开关 ＝ 1 · PR 自测未复现，每项一次运行）&lt;br&gt;decode 并发 1 输出 43.33 → 145.35 tok/s（3.35×），平均 ITL 23.06 → 6.87 ms；混合并发 32 1,329.82 → 3,241.41 tok/s（2.44×）&lt;br&gt;prefill 并发 1 26,898.59 → 30,459.21 tok/s（1.13×）；GSM8K 0.8635 / 0.8628 不变；开关关闭时无变化" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="172" width="820" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：琥珀＝之前 · 绿＝现在 · 灰框＝PR 自测数据 · WNA16 ＝ 权重 N-bit、激活 16-bit · 批不变 ＝ 输出不随同批其它请求变化 · ITL ＝ 相邻输出 token 间隔" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="252" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="300" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="拒绝采样遇上更窄的草稿词表：目标独有 token 不再被清零 · #61152" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="草稿词表 8,193 ＜ 目标词表 8,201；验证与重采样的两个 Triton 内核此前只按草稿宽度读目标概率" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="prob" value="修复前&lt;br&gt;目标概率的加载宽度被截到草稿 logits 的宽度&lt;br&gt;→ 目标分布在两边共享的那段词表上重新归一化&lt;br&gt;→ ID ≥ draft_vocab_size 的 token（目标独有）p ＝ 0&lt;br&gt;→ 永远采不到，输出分布悄悄偏离目标模型" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdeaea;strokeColor=#d98a8a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="112" as="geometry"/>
+        </mxCell>
+        <mxCell id="fix" value="修复&lt;br&gt;目标侧按完整词表加载&lt;br&gt;草稿侧超过 draft_vocab_size 的加载掩成 −∞（q ＝ 0）&lt;br&gt;target_mask / draft_mask 分开两个边界&lt;br&gt;不分配 padding 后的草稿 logits 张量" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="112" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="112" as="sourcePoint"/><mxPoint x="460" y="112" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="实测（RTX 3050 · EAGLE 等宽 / 窄词表对 · PR 自测未复现）：期望 [0.5, 0.3, 0.2]；等宽对观测 [0.4957, 0.2993, 0.2049]；窄词表对观测 [0.4887, 0.3104, 0.2009]&lt;br&gt;每对 7,680 个验证 token，误差 ≤ 0.035，含目标独有 token；掩码恢复旧宽度 → 目标独有 token 概率 0、最大误差 0.20" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="184" width="820" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：红框＝修复前问题 · 绿框＝修复 · 灰框＝PR 自测数据 · q ＝ 草稿分布，p ＝ 目标分布 · −∞ ＝ 负无穷，softmax 后概率为 0" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="264" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

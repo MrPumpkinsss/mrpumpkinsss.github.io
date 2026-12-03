@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="320" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="c1" value="TRITON_MLA 解码内核：换线程块遍历顺序 ＋ 换 K 的加载布局 · #69029" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="改的是 _fwd_grouped_kernel_stage1（MLA 解码第一段内核）· 约 15 行 · DeepSeek-V2-Lite 形状 · H100 / A100 / L40S · PR 自测未复现" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="之前&lt;br&gt;grid ＝ (batch, head 块, KV 切分)：先遍历 batch&lt;br&gt;MLA 所有 query head 共用同一份压缩 KV&lt;br&gt;→ 同一请求的 8 个 head 块读同一批 KV 页&lt;br&gt;→ 先跨 batch 调度，KV 页先被挤出 L2&lt;br&gt;K 按转置 [512, 32] 布局加载，相邻线程跨 token 行&lt;br&gt;→ 扇区利用率 21.3 / 32 字节，寄存器转置&lt;br&gt;＋ 4.4 路 bank 冲突；每块共享内存 63.49 KB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="c4" value="现在&lt;br&gt;grid ＝ (head 块, batch, KV 切分)：同一 KV 切片的&lt;br&gt;head 块同时上 SM → L2 命中率约 55% → 74%&lt;br&gt;K 按 [BLOCK_N, BLOCK_DMODEL] 行主序加载&lt;br&gt;→ 128 位向量化（LDG.E.128），直写 K 为主的共享内存&lt;br&gt;→ bank 冲突 4.4 路 → 0；MLA 路径不再需要 tl.trans(k)&lt;br&gt;每块动态共享内存 63.49 → 56.32 KB&lt;br&gt;输出索引与确定性不变" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="c5" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="118" as="sourcePoint"/><mxPoint x="460" y="118" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c6" value="内核级加速（18 组 batch × 序列长度）：H100 1.06–1.71×，长上下文 / 大批量 1.49–1.71×&lt;br&gt;（128 请求 × 32k：17,934 → 10,488 µs）；A100 1.05–1.47×（bs=128 时 1.41–1.47×）；L40S 1.06–1.38×&lt;br&gt;Nsight Compute（H100 · 64 请求 × 8k）：第一段内核 2.21 → 1.42 ms（1.55×）&lt;br&gt;FP8 KV 反量化、滑动窗口注意力、GQA/MHA 分组路径行为不变&lt;br&gt;作者注明：算力不够，没有大模型端到端数据（DSv2-Lite 只有 16 个 query head，差异可忽略）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="192" width="820" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="c7" value="图例：琥珀＝修改前 · 绿＝修改后 · 灰＝PR 自测数据 · MLA ＝ 多头潜在注意力（KV 压成共享 latent）· L2 ＝ GPU 片上二级缓存" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="286" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

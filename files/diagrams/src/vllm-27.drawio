@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="320" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="MRv2 多步起草的注意力元数据：每步重建 → 就地更新 · #58449" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="Qwen3.8-Flash-Next 的 QSA 侧缓存构建器此前不声明 supports_draft_decode_metadata_update，融合多步起草只能回退" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="old" value="之前&lt;br&gt;任一注意力组的构建器不支持更新&lt;br&gt;→ 融合多步草稿 decode 回退&lt;br&gt;→ 每个草稿步为整个模型重建一次注意力元数据&lt;br&gt;（token_to_req / 位置 / 可见块 / 槽位 …）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="118" as="geometry"/>
+        </mxCell>
+        <mxCell id="new" value="现在&lt;br&gt;QSAMetadataBuilder 声明支持（HAS_TRITON）&lt;br&gt;update_draft_decode_metadata 在持久张量上&lt;br&gt;就地重跑 _build_qsa_metadata_kernel，与 build() 同一条代码路径&lt;br&gt;num_mapped_tokens 取代读 query_start_loc_cpu（图捕获安全）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="118" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="115" as="sourcePoint"/><mxPoint x="460" y="115" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="实测（2× DGX Spark GB10 · Qwen3.8-Flash-Next NVFP4 · TP2 · MTP 4 token · PR 自测未复现）&lt;br&gt;decode steps/s 并发 1 / 2 / 4 / 8 / 12：＋1.2% / ＋2.8% / ＋2.2% / ＋2.1% / ＋2.3%（并发 1：21.93 → 22.20，输出 90.0 → 92.8 tok/s）&lt;br&gt;并发 32 / 64：−1.3% / −1.1%；接受长度与 GSM8K（97.75 / 98.00% vs 97.75 / 97.25%）不变" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="190" width="820" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：琥珀＝修复前 · 绿＝修复后 · 灰框＝PR 自测数据 · 构建器 ＝ 为一个注意力组构建元数据的对象 · 元数据 ＝ 每步的请求 / 位置 / 槽位索引表" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="282" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

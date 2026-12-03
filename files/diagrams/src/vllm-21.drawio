@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="324" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="多节点加载：每个节点都把整份检查点预取进自己的 page cache · #68351" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="page cache（操作系统的文件页缓存）每台机器各一份；预取原来按全局 rank 切分 → 每台只预热 1/节点数 的 shard，其余由 worker 冷读" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="bad" value="之前：按全局 rank 切分（2 节点 × 4 rank，94 个 shard）&lt;br&gt;节点 0：rank 0–3 各预取 11–12 个 → 本机 page cache 只有约一半&lt;br&gt;节点 1：rank 4–7 同样只有约另一半&lt;br&gt;→ 每个 rank 读自己那份冷的，别的 rank 预热过的文件又不在本机&lt;br&gt;4 节点时每台只剩 1/4（每 rank 5–6 个）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdeaea;strokeColor=#d98a8a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="good" value="现在：按每个节点内的 rank 切分&lt;br&gt;节点 0：rank 0–3 合起来覆盖全部 94 个（每 rank 23–24 个）&lt;br&gt;节点 1：rank 4–7 同样覆盖全部 94 个&lt;br&gt;→ 每台的 page cache 都是整份检查点，worker 全部命中本地缓存&lt;br&gt;单节点行为不变；DP / EP 跨节点同样受益（DP rank 也折进全局 rank）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="111" as="sourcePoint"/><mxPoint x="460" y="111" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="实测（Qwen3.5-397B-A17B-FP8 · 406 GB / 94 shard · GB300 级 4 卡节点 ＋ Lustre · 每次启动前清空 page cache · 冷启动中位数，PR 自测未复现）&lt;br&gt;模型加载（最慢节点）：TP8 2 节点 244.7 → 78.3 s（−68%）· DEP16 4 节点 105.5 → 43.2 s（−59%）· TEP8 2 节点 63.9 → 47.5 s（−26%）&lt;br&gt;到 /health 就绪：TP8 395.5 → 225.3 s（−43%）· DEP16 280.4 → 220.3 s（−21%）· TEP8 217.9 → 203.8 s（−6%）&lt;br&gt;单节点对照 TP4：77.5 → 76.1 s（−2%）；TP8 / TEP8 贪心输出逐位相同；预取 ~16.5 s / rank（约 24 GB/s 每节点）vs 原来 ~8.5 s" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="178" width="820" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：红＝按全局 rank 切分 · 绿＝按节点内 rank 切分 · 灰＝PR 自测数据 · shard ＝ 检查点的一个权重文件 · DEP16 ＝ DP16 ＋ 专家并行 · TEP8 ＝ TP8 ＋ 专家并行" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="298" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

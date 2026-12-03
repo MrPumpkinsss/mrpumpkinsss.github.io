@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="d" id="d">
+    <mxGraphModel dx="1000" dy="600" grid="0" page="1" pageWidth="880" pageHeight="330" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="t1" value="P/D 的 prefill 实例上，草稿器只写上下文 K/V、不起草：prefill_context_kv_only · #65217 ＋ #67291" style="text;html=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="10" width="820" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="P/D 分离 ＝ prefill 与 decode 分开部署；起草与验证都在 decode 实例，prefill 实例上的草稿器只需存 decode 实例要读的上下文 K/V" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="32" width="820" height="16" as="geometry"/>
+        </mxCell>
+        <mxCell id="old" value="之前（main）&lt;br&gt;prefill 实例上的草稿器照常工作：&lt;br&gt;· 每步排草稿、为草稿 token 预留向前看的 KV 槽&lt;br&gt;· 捕获草稿 CUDA graph、加载全部草稿权重&lt;br&gt;· 目标 runner 与草稿器各为草稿层建一套 attention 元数据构建器&lt;br&gt;· FlashInfer 草稿 builder 按全批大小分配 prefill 工作区（显存剖析之后）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e0a04a;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="56" width="390" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="new" value="现在（prefill_context_kv_only）&lt;br&gt;· num_scheduled_spec_tokens ＝ 0：不排草稿、不 pad、不预留块&lt;br&gt;· 不捕获草稿 CUDA graph；自适应验证 / 动态投机关闭&lt;br&gt;· 释放 context_kv_modules() 之外的草稿权重（#65217）&lt;br&gt;· 草稿层不建 metadata builder，工作区归零（#67291）&lt;br&gt;· KV cache 分组与内核块布局保留，decode 实例照常读取" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9f6ee;strokeColor=#59a97c;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="460" y="56" width="390" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="ea" style="html=1;endArrow=block;endFill=1;strokeColor=#7a879d;strokeWidth=1.4;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="420" y="121" as="sourcePoint"/><mxPoint x="460" y="121" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="实测（GB300 单机 1P1D · Qwen3-8B ＋ Qwen3-8B-DFlash-b16 k=16 · 24 条 greedy 请求，PR 自测未复现）&lt;br&gt;#65217：prefill 权重 17.3 → 15.5 GiB · KV cache 1,304,064 → 1,366,016 token（＋4.8%）· 草稿 CUDA graph 5.73 → 2.57 GiB · decode 输出 24/24 相同&lt;br&gt;#67291（max-num-batched-tokens 32768，每工作区 2 GiB）：草稿工作区 2 × 2 GiB → 0（目标 FLASH_ATTN）· KV 块 20,720 → 21,120（＋1.9%）· 峰值显存 25.46 → 21.46 GiB&lt;br&gt;各草稿模型释放的权重：Qwen3 DFlash 1.80 GiB · DSpark 3.31 · DFlash2 3.34 · XPress 1.95 · Ripple DFlash2 7.28 · Muse Spark DSpark 9.25" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f2f2f4;strokeColor=#b9bcc4;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="30" y="198" width="820" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="lg" value="图例：琥珀＝之前（main）· 绿＝现在 · 灰＝PR 自测数据 · P/D ＝ prefill / decode 分离部署 · KV ＝ attention 的 key / value 缓存" style="text;html=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="30" y="306" width="820" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
