@@ -103,8 +103,8 @@ redirect_from:
     </div>
     <div class="interest-card">
       <strong><span class="i18n-zh">大模型推理加速</span><span class="i18n-en">LLM Inference Acceleration</span></strong>
-      <span class="i18n-zh">面向服务场景的系统优化：KV cache 管理、连续批处理、前缀复用、量化与调度策略。</span>
-      <span class="i18n-en">Systems optimizations for serving: KV cache management, continuous batching, prefix reuse, quantization, and scheduling.</span>
+      <span class="i18n-zh">面向服务场景的系统优化：KV cache 管理、连续批处理与调度策略。</span>
+      <span class="i18n-en">Systems optimizations for serving: KV cache management, continuous batching, and scheduling.</span>
     </div>
   </div>
 </div>
@@ -120,7 +120,7 @@ redirect_from:
   <p>
     <span class="i18n-zh">电机工程学（荣誉）工学士，副修人工智能及数据分析</span>
     <span class="i18n-en">BEng (HONS) Electrical Engineering with a Secondary Major in AI &amp; Data Analytics</span><br>
-    <em>2022.09 – 2026.06</em> | <em><span class="i18n-zh">一等荣誉毕业 · CGPA 3.88/4.3</span><span class="i18n-en">First Class Honours · CGPA 3.88/4.3</span></em>
+    <em>2022.09 – 2026.06</em> | <em><span class="i18n-zh">一等荣誉毕业 · CGPA 3.75/4.3</span><span class="i18n-en">First Class Honours · CGPA 3.75/4.3</span></em>
   </p>
 </div>
 
@@ -152,6 +152,8 @@ redirect_from:
 <div class="about-section">
   <h2><span class="i18n-zh">荣誉奖项</span><span class="i18n-en">Awards &amp; Honors</span></h2>
   <ul>
+    <li><span class="i18n-zh">🏆 <strong>最佳毕业生奖</strong></span><span class="i18n-en">🏆 <strong>Best Graduate Award</strong></span> — Department of Electrical and Electronic Engineering, PolyU (2026)</li>
+    <li><span class="i18n-zh">🌟 <strong>杰出毕业项目</strong></span><span class="i18n-en">🌟 <strong>Outstanding Final Year Projects</strong></span> — Department of Electrical and Electronic Engineering, PolyU (2026)</li>
     <li><span class="i18n-zh">🥇 <strong>冠军及设计奖</strong></span><span class="i18n-en">🥇 <strong>Champion &amp; Design Award</strong></span> — EIE Microcontroller Application Design Contest (2023-24)</li>
     <li><span class="i18n-zh">🥇 <strong>冠军</strong></span><span class="i18n-en">🥇 <strong>Champion</strong></span> — Innovative AI Applications Competition (2024-25)</li>
     <li><span class="i18n-zh">🥉 <strong>季军</strong></span><span class="i18n-en">🥉 <strong>Third Prize</strong></span> — 10th HK University Student Innovation Competition</li>
